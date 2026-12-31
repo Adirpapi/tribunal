@@ -26,6 +26,10 @@ def _cell(s: str) -> str:
     return s.replace("|", "\\|")
 
 
+def _body(agent: AgentResult) -> str:
+    return agent.completion.text if agent.completion else f"_Did not run: {agent.skipped_reason}._"
+
+
 def render_protocol(result: TrialResult) -> str:
     lines = [
         f"# Protocol of the Tribunal — case {CASE_ID}",
@@ -49,11 +53,11 @@ def render_protocol(result: TrialResult) -> str:
 
     lines += ["", "## Arguments of the advocates", ""]
     for a in result.advocates:
-        lines += [f"### {a.title}", "", a.completion.text if a.completion else f"_Did not run: {a.skipped_reason}._", ""]
+        lines += [f"### {a.title}", "", _body(a), ""]
 
     lines += ["## Reasoned verdicts", ""]
     for j in result.judges:
-        lines += [f"### {j.title}", "", j.completion.text if j.completion else f"_Did not run: {j.skipped_reason}._", ""]
+        lines += [f"### {j.title}", "", _body(j), ""]
     return "\n".join(lines).rstrip() + "\n"
 
 

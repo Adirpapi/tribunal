@@ -42,7 +42,8 @@ def test_r4_protocol_has_three_separate_verdicts_and_no_combined_one(run):
         assert f"### {j.title}" in text
     header = next(line for line in text.splitlines() if line.startswith("| |"))
     assert header.count("|") == len(JUDGES) + 2
-    assert not re.search(r"\b(majority|overall verdict|final verdict|consensus|combined verdict)\b", text, re.IGNORECASE)
+    combined = r"\b(majority|overall verdict|final verdict|consensus|combined verdict)\b"
+    assert not re.search(combined, text, re.IGNORECASE)
 
 
 def test_r5_budget_sums_per_agent_and_total(run):

@@ -7,7 +7,7 @@ import uuid
 from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 import yaml
@@ -120,8 +120,8 @@ def run_trial(
 ) -> TrialResult:
     emit = on_event or (lambda kind, data: None)
     result = TrialResult(
-        run_id=datetime.now(timezone.utc).strftime("%Y%m%d-%H%M%S-") + uuid.uuid4().hex[:6],
-        started_at=datetime.now(timezone.utc).isoformat(timespec="seconds"),
+        run_id=datetime.now(UTC).strftime("%Y%m%d-%H%M%S-") + uuid.uuid4().hex[:6],
+        started_at=datetime.now(UTC).isoformat(timespec="seconds"),
         charge_sheet=charge_sheet,
     )
     budget = _Budget(panel.max_cost_usd_per_run)

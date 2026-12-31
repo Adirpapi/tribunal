@@ -3,4 +3,4 @@ uvicorn
 httpx
 pyyaml
 pytest
-ruff
+ruff==0.16.9
