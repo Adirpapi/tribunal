@@ -17,7 +17,7 @@ It is a publicly hosted web app that can run a full live trial.
 - Python 3.12, FastAPI, httpx; models reached through OpenRouter (OpenAI-compatible API)
 - Install: `pip install -r requirements.txt`
 - Run a trial (CLI): `python -m app.cli`
-- Run the web app (task 02): `uvicorn app.main:app --reload`
+- Run the web app (later task): `uvicorn app.main:app --reload`
 - Test: `pytest`
 - Lint: `ruff check .`
 
@@ -43,5 +43,6 @@ It is a publicly hosted web app that can run a full live trial.
 - Task 01 done: `python -m app.cli` runs a full trial with one model and writes runs/<id>/protocol.md and budget.json.
 - Asset pack in case/; spec turn 1 done; task 02 done: prompts v0.2 built from the pack, verdict check (R4a) and format check (R4b). 13 tests pass.
 - Panel: prosecution-1 Daenerys, prosecution-2 Grey Worm, defense-1 Jon Snow, defense-2 Tyrion, judge-1 A (Kant), judge-2 B (Mill), judge-3 C (Arendt).
-- Waiting for: OPENROUTER_API_KEY as a GitHub Actions secret.
-- Next: workflow to run a real trial; first real run; then the web app (task 03).
+- OPENROUTER_API_KEY is a GitHub Actions secret; trials run with Actions → "run trial" (protocol + budget in the run summary).
+- First real run saved in docs/examples/ with a review; spec turn 2 added R4c (judges must reason from their own profile).
+- Next: task 03 (prompts v0.3 for R4c), then several distinct models, then the web app.
