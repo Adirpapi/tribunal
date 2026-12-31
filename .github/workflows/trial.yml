@@ -28,7 +28,7 @@ jobs:
             cat "$d/budget.json" >> "$GITHUB_STEP_SUMMARY"
             printf '\n```\n' >> "$GITHUB_STEP_SUMMARY"
             echo "::group::protocol.md"; cat "$d/protocol.md"; echo "::endgroup::"
-            echo "::group::budget.json"; cat "$d/budget.json"; echo "::endgroup::"
+            echo "::group::budget.json"; cat "$d/budget.json"; echo; echo "::endgroup::"
           done
       - uses: actions/upload-artifact@v4
         if: always()
