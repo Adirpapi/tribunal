@@ -18,6 +18,9 @@ pip install -r requirements.txt
 python -m app.cli   # needs OPENROUTER_API_KEY; writes runs/<run-id>/protocol.md and budget.json
 ```
 
+## Run a trial on GitHub
+Add the `OPENROUTER_API_KEY` repository secret, then Actions → **run trial** → Run workflow. The protocol and budget are attached to the run as `trial-output`.
+
 ## Test
 ```bash
 pytest

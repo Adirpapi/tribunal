@@ -1,0 +1,26 @@
+name: run trial
+# Runs a full live trial on demand: Actions → "run trial" → Run workflow.
+# Needs the OPENROUTER_API_KEY repository secret. The protocol and budget are saved as a run artifact.
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  trial:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt
+      - name: Run the Tribunal
+        env:
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+        run: python -m app.cli --out runs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: trial-output
+          path: runs/
