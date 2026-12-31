@@ -1,0 +1,68 @@
+{
+  "case": "TRB-JS-001",
+  "run_id": "20261231-134819-af5db8",
+  "aborted": null,
+  "agents": [
+    {
+      "role": "prosecution-1",
+      "model": "openai/gpt-4o-mini",
+      "input_tokens": 1971,
+      "output_tokens": 444,
+      "cost_usd": 0.000418,
+      "ran": true
+    },
+    {
+      "role": "prosecution-2",
+      "model": "openai/gpt-4o-mini",
+      "input_tokens": 1916,
+      "output_tokens": 400,
+      "cost_usd": 0.000393,
+      "ran": true
+    },
+    {
+      "role": "defense-1",
+      "model": "openai/gpt-4o-mini",
+      "input_tokens": 1970,
+      "output_tokens": 401,
+      "cost_usd": 0.000392,
+      "ran": true
+    },
+    {
+      "role": "defense-2",
+      "model": "openai/gpt-4o-mini",
+      "input_tokens": 1991,
+      "output_tokens": 531,
+      "cost_usd": 0.000473,
+      "ran": true
+    },
+    {
+      "role": "judge-1",
+      "model": "openai/gpt-4o-mini",
+      "input_tokens": 3945,
+      "output_tokens": 314,
+      "cost_usd": 0.000627,
+      "ran": true
+    },
+    {
+      "role": "judge-2",
+      "model": "openai/gpt-4o-mini",
+      "input_tokens": 3961,
+      "output_tokens": 335,
+      "cost_usd": 0.000642,
+      "ran": true
+    },
+    {
+      "role": "judge-3",
+      "model": "openai/gpt-4o-mini",
+      "input_tokens": 3963,
+      "output_tokens": 320,
+      "cost_usd": 0.000633,
+      "ran": true
+    }
+  ],
+  "total": {
+    "input_tokens": 19717,
+    "output_tokens": 2745,
+    "cost_usd": 0.003578
+  }
+}
