@@ -22,7 +22,7 @@ It is a publicly hosted web app that can run a full live trial.
 - Lint: `ruff check .`
 
 ## Structure
-- `case/` — charge sheet and profiles, copied verbatim from the course asset pack
+- `case/` — charge sheet and profiles, copied verbatim from the course asset pack (advocates get only asset 01 of charge-sheet.md)
 - `prompts/` — the 7 versioned agent prompts, one file per role (version in the header)
 - `config/panel.yaml` — which model plays each role
 - `app/` — application code
@@ -40,6 +40,8 @@ It is a publicly hosted web app that can run a full live trial.
 - Record design decisions in docs/decisions.md with the reason.
 
 ## Current state
-Task 01 done: `python -m app.cli` runs a full trial with one model and writes runs/<id>/protocol.md and budget.json; 9 tests pass.
-Waiting for: charge sheet and profiles from the asset pack (case/ is still a placeholder).
-Next: first real run, then task 02 (web app with live trial).
+- Task 01 done: `python -m app.cli` runs a full trial with one model and writes runs/<id>/protocol.md and budget.json.
+- Asset pack in case/; spec turn 1 done; task 02 done: prompts v0.2 built from the pack, verdict check (R4a) and format check (R4b). 13 tests pass.
+- Panel: prosecution-1 Daenerys, prosecution-2 Grey Worm, defense-1 Jon Snow, defense-2 Tyrion, judge-1 A (Kant), judge-2 B (Mill), judge-3 C (Arendt).
+- Waiting for: OPENROUTER_API_KEY as a GitHub Actions secret.
+- Next: workflow to run a real trial; first real run; then the web app (task 03).
