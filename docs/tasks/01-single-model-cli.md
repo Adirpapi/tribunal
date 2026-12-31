@@ -8,7 +8,9 @@ Agent/tool: <your coding agent> · Autonomy: level 3 (plans and edits several fi
 4. **Limits:** no key in code; tests must run without network; never combine the 3 verdicts; no new dependencies beyond fastapi, httpx, pyyaml, pytest, ruff without asking.
 5. **Final check:** tests written from R1–R6, R8 pass with a FakeClient; ruff is clean. I will then do one real run and read the protocol myself to check the judges actually reason from their different principles and that no judge saw another's verdict — tests alone don't show that.
 
-## Result
-- What came back:
-- Merge-readiness:
-- Spec changes this caused:
+## Result (2026-12-31)
+- What came back: `app/models.py` (OpenRouterClient + FakeClient), `app/trial.py` (advocates in parallel, then 3 judges in parallel on the same input), `app/protocol.py` (protocol.md + budget.json), `app/cli.py`, 9 tests.
+- Verification: `pytest` 9 passed, `ruff check .` clean. Gate check: planted a bug that feeds earlier verdicts to later judges; `test_r3` and `test_r8` failed as they should, then reverted.
+- Merge-readiness: hygiene ok (lint, CI); verification from R1–R6, R8; rationale in docs/decisions.md; auditable via this file and the commit. Not yet checked against a real model.
+- Still open: a real run once the charge sheet and profiles from the asset pack are in `case/` and an OpenRouter key is set.
+- Spec changes this caused: none yet.

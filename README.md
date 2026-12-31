@@ -10,17 +10,18 @@ Live app: <URL>
 
 ## Setup
 ```bash
-<install command>
+pip install -r requirements.txt
 ```
 
 ## Run
 ```bash
-<run command>
+python -m app.cli   # needs OPENROUTER_API_KEY; writes runs/<run-id>/protocol.md and budget.json
 ```
 
 ## Test
 ```bash
-<test command>
+pytest
+ruff check .
 ```
 
 ## Documents

@@ -16,7 +16,8 @@ It is a publicly hosted web app that can run a full live trial.
 ## Stack and commands
 - Python 3.12, FastAPI, httpx; models reached through OpenRouter (OpenAI-compatible API)
 - Install: `pip install -r requirements.txt`
-- Run: `uvicorn app.main:app --reload`
+- Run a trial (CLI): `python -m app.cli`
+- Run the web app (task 02): `uvicorn app.main:app --reload`
 - Test: `pytest`
 - Lint: `ruff check .`
 
@@ -39,4 +40,6 @@ It is a publicly hosted web app that can run a full live trial.
 - Record design decisions in docs/decisions.md with the reason.
 
 ## Current state
-Skeleton only. Next: task 01 (single-model trial from the command line).
+Task 01 done: `python -m app.cli` runs a full trial with one model and writes runs/<id>/protocol.md and budget.json; 9 tests pass.
+Waiting for: charge sheet and profiles from the asset pack (case/ is still a placeholder).
+Next: first real run, then task 02 (web app with live trial).
