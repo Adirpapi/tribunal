@@ -68,11 +68,14 @@ class FakeClient:
     def complete(self, model: str, system: str, user: str, max_tokens: int) -> Completion:
         self.calls.append({"model": model, "system": system, "user": user})
         role = system.split("You are ", 1)[-1].split(" in the Tribunal", 1)[0]
-        if "Judge" in role:
+        if role.startswith("Judge"):
             text = (
-                f"1. Verdict: NOT JUSTIFIED\n2. Principle: fake principle of {role}\n"
-                f"3. Reasoning: fake reasoning by {role}."
+                f"**Verdict:** NOT JUSTIFIED\n**Main principle:** fake principle of {role}\n"
+                f"**Reasons:** fake reasons by {role}\n**Strongest objection:** fake\n**Doubt:** fake"
             )
         else:
-            text = f"Fake argument by {role}."
+            text = (
+                f"**Position:** fake position of {role}\n**Argument:** fake\n"
+                "**Strongest point against you:** fake\n**Doubt:** fake\n**Closing:** fake"
+            )
         return Completion(text=text, model=model, input_tokens=100, output_tokens=50, cost_usd=self.cost_per_call)

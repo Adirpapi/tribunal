@@ -19,6 +19,9 @@ ADVOCATES = ["prosecution-1", "prosecution-2", "defense-1", "defense-2"]
 JUDGES = ["judge-1", "judge-2", "judge-3"]
 ROLES = ADVOCATES + JUDGES
 CASE_ID = "TRB-JS-001"
+ALLOWED_VERDICTS = ("JUSTIFIED", "NOT JUSTIFIED")
+ADVOCATE_PARTS = ("Position", "Argument", "Strongest point against you", "Doubt", "Closing")
+JUDGE_PARTS = ("Verdict", "Main principle", "Reasons", "Strongest objection", "Doubt")
 
 
 @dataclass
@@ -84,14 +87,24 @@ def load_panel(path: Path = ROOT / "config" / "panel.yaml") -> Panel:
 
 
 def load_charge_sheet(path: Path = ROOT / "case" / "charge-sheet.md") -> str:
-    return path.read_text(encoding="utf-8").strip()
+    """The charge sheet proper (asset 01). The pack's usage notes before it are for the operator, not the agents."""
+    text = path.read_text(encoding="utf-8")
+    marker = "## Asset 01"
+    return (text[text.index(marker):] if marker in text else text).strip()
 
 
-def judge_input(charge_sheet: str, advocates: list[AgentResult]) -> str:
-    parts = [f"# Charge sheet ({CASE_ID})\n\n{charge_sheet}", "# Arguments of the advocates"]
+def load_verdict_format(path: Path = ROOT / "case" / "charge-sheet.md") -> str:
+    text = path.read_text(encoding="utf-8")
+    start = text.index("### Required judge output")
+    return text[start:text.index("---", start)].strip()
+
+
+def judge_input(charge_sheet: str, advocates: list[AgentResult], verdict_format: str) -> str:
+    parts = [f"# Charge sheet ({CASE_ID})\n\n{charge_sheet}", "# Arguments of the four advocates"]
     for a in advocates:
         text = a.completion.text if a.completion else f"(no argument: {a.skipped_reason})"
         parts.append(f"## {a.title}\n\n{text}")
+    parts.append(f"# Verdict format\n\n{verdict_format}")
     return "\n\n".join(parts)
 
 
@@ -117,6 +130,7 @@ def run_trial(
     prompts: dict[str, Prompt],
     panel: Panel,
     on_event: Event | None = None,
+    verdict_format: str | None = None,
 ) -> TrialResult:
     emit = on_event or (lambda kind, data: None)
     result = TrialResult(
@@ -142,7 +156,7 @@ def run_trial(
         result.advocates = list(pool.map(lambda r: call(r, advocate_input), ADVOCATES))
 
     # Every judge gets the same input: the charge sheet and the 4 arguments, never another verdict.
-    j_input = judge_input(charge_sheet, result.advocates)
+    j_input = judge_input(charge_sheet, result.advocates, verdict_format or load_verdict_format())
     with ThreadPoolExecutor(max_workers=3) as pool:
         result.judges = list(pool.map(lambda r: call(r, j_input), JUDGES))
 

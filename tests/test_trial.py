@@ -3,7 +3,7 @@ import json
 import re
 
 from app.models import FakeClient
-from app.protocol import render_budget, render_protocol, write_run
+from app.protocol import render_budget, render_protocol, verdict_line, write_run
 from app.trial import ADVOCATES, JUDGES, ROLES, Panel, load_panel
 from tests.conftest import CHARGE
 
@@ -23,15 +23,20 @@ def test_r2_advocates_argue_before_judges_and_judges_get_all_four(run):
     for call in client.calls[4:]:
         for a in result.advocates:
             assert a.completion.text in call["user"]
+        assert "# Verdict format" in call["user"]
+        assert "JUSTIFIED or NOT JUSTIFIED" in call["user"]
+    for call in client.calls[:4]:
+        assert "# Verdict format" not in call["user"]
 
 
 def test_r3_no_judge_sees_another_judges_verdict(run):
     client, result = run()
     judge_calls = client.calls[4:]
+    assert len({c["user"] for c in judge_calls}) == 1  # every judge gets the identical input
     for j in result.judges:
         for call in judge_calls:
             assert j.completion.text not in call["user"]
-            assert "Verdict" not in call["user"]
+            assert "**Verdict:** NOT JUSTIFIED" not in call["user"]
 
 
 def test_r4_protocol_has_three_separate_verdicts_and_no_combined_one(run):
@@ -87,3 +92,53 @@ def test_every_prompt_is_versioned(prompts):
     assert set(prompts) == set(ROLES)
     assert all(p.version for p in prompts.values())
     assert set(ADVOCATES) | set(JUDGES) == set(ROLES)
+
+
+class _ScriptedClient(FakeClient):
+    """Fake client whose judges answer with a given text."""
+
+    def __init__(self, judge_text):
+        super().__init__()
+        self.judge_text = judge_text
+
+    def complete(self, model, system, user, max_tokens):
+        c = super().complete(model, system, user, max_tokens)
+        if "Judge" in system.split(" in the Tribunal")[0]:
+            c.text = self.judge_text
+        return c
+
+
+def test_r4a_only_the_two_allowed_verdicts_are_accepted(run):
+    _, result = run(_ScriptedClient("**Verdict:** PARTLY JUSTIFIED\n**Main principle:** x"))
+    text = render_protocol(result)
+    assert "INVALID (PARTLY JUSTIFIED)" in text
+    assert verdict_line(result.judges[0]).startswith("INVALID")
+
+
+def test_r4a_verdict_line_reads_allowed_values_exactly():
+    from app.models import Completion
+    from app.trial import AgentResult
+
+    def judge(text):
+        return AgentResult("judge-1", "Judge A", "0.2", Completion(text, "m", 1, 1, 0.0))
+
+    assert verdict_line(judge("**Verdict:** JUSTIFIED")) == "JUSTIFIED"
+    assert verdict_line(judge("- Verdict: not justified.")) == "NOT JUSTIFIED"
+    assert verdict_line(judge("I think it was justified")) == "INVALID (no verdict line)"
+
+
+def test_r4b_missing_output_parts_are_listed(run):
+    _, result = run(_ScriptedClient("**Verdict:** JUSTIFIED\n**Reasons:** a, b"))
+    text = render_protocol(result)
+    assert "missing: Main principle, Strongest objection, Doubt" in text
+    assert text.count("all parts present") == 4  # the 4 fake advocates are complete
+
+
+def test_prompts_carry_profile_evidence_rules_and_format(prompts):
+    for role, p in prompts.items():
+        assert "**Rules for using evidence**" in p.body
+        assert "Not allowed as evidence" in p.body
+        expected = "Required judge output" if role.startswith("judge") else "Required advocate output"
+        assert expected in p.body
+    assert "Judge profile based on Kant" in prompts["judge-1"].body
+    assert "The reluctant protector" in prompts["defense-1"].body

@@ -5,21 +5,40 @@ import json
 import re
 from pathlib import Path
 
-from app.trial import CASE_ID, AgentResult, TrialResult
+from app.trial import ADVOCATE_PARTS, ALLOWED_VERDICTS, CASE_ID, JUDGE_PARTS, AgentResult, TrialResult
+
+
+def _label_value(text: str, label: str) -> str | None:
+    """Value after a `**Label:**` / `Label:` line start, or None if the label is missing."""
+    pattern = rf"^[\s>*#-]*\**{re.escape(label)}\**\s*:\s*\**\s*(.*)$"
+    m = re.search(pattern, text, re.IGNORECASE | re.MULTILINE)
+    return m.group(1).strip().strip("*").strip() if m else None
 
 
 def verdict_line(judge: AgentResult) -> str:
+    """The verdict exactly as allowed (R4a). Anything else is reported as invalid, never guessed."""
     if not judge.completion:
         return f"— ({judge.skipped_reason})"
-    m = re.search(r"verdict\s*:\s*\**\s*([A-Z][A-Z ]+[A-Z])", judge.completion.text, re.IGNORECASE)
-    return m.group(1).strip().upper() if m else "(see reasoning)"
+    raw = _label_value(judge.completion.text, "Verdict")
+    if raw is None:
+        return "INVALID (no verdict line)"
+    value = raw.rstrip(".").strip().upper()
+    return value if value in ALLOWED_VERDICTS else f"INVALID ({raw[:40]})"
 
 
 def principle_line(judge: AgentResult) -> str:
     if not judge.completion:
         return "—"
-    m = re.search(r"principle[^:\n]*:\s*(.+)", judge.completion.text, re.IGNORECASE)
-    return m.group(1).strip().strip("*")[:120] if m else "(see reasoning)"
+    value = _label_value(judge.completion.text, "Main principle")
+    return value[:120] if value else "(missing)"
+
+
+def missing_parts(agent: AgentResult, is_judge: bool) -> list[str]:
+    """Required output parts (R4b) that the agent's text does not contain."""
+    if not agent.completion:
+        return []
+    parts = JUDGE_PARTS if is_judge else ADVOCATE_PARTS
+    return [p for p in parts if _label_value(agent.completion.text, p) is None]
 
 
 def _cell(s: str) -> str:
@@ -58,6 +77,13 @@ def render_protocol(result: TrialResult) -> str:
     lines += ["## Reasoned verdicts", ""]
     for j in result.judges:
         lines += [f"### {j.title}", "", _body(j), ""]
+
+    lines += ["## Format check", "", "Required parts from the asset pack that an agent's output is missing.", ""]
+    for a in result.all_agents:
+        missing = missing_parts(a, a in result.judges)
+        status = "did not run" if not a.completion else ("all parts present" if not missing else
+                                                          "missing: " + ", ".join(missing))
+        lines.append(f"- {a.title}: {status}")
     return "\n".join(lines).rstrip() + "\n"
 
 
