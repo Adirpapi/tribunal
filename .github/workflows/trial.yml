@@ -19,6 +19,17 @@ jobs:
         env:
           OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
         run: python -m app.cli --out runs
+      - name: Show protocol and budget
+        if: always()
+        run: |
+          for d in runs/*/; do
+            cat "$d/protocol.md" >> "$GITHUB_STEP_SUMMARY"
+            printf '\n## Budget\n\n```json\n' >> "$GITHUB_STEP_SUMMARY"
+            cat "$d/budget.json" >> "$GITHUB_STEP_SUMMARY"
+            printf '\n```\n' >> "$GITHUB_STEP_SUMMARY"
+            echo "::group::protocol.md"; cat "$d/protocol.md"; echo "::endgroup::"
+            echo "::group::budget.json"; cat "$d/budget.json"; echo "::endgroup::"
+          done
       - uses: actions/upload-artifact@v4
         if: always()
         with:
