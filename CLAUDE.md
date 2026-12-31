@@ -1,0 +1,42 @@
+# CLAUDE.md — context for agents working on the Tribunal
+
+> Keep this file current. Update it in the same commit as the change that made it out of date.
+
+## What this project is
+The Tribunal puts case TRB-JS-001 (was Jon Snow justified in killing Daenerys Targaryen, Game of Thrones) before a panel of 7 agents:
+4 advocates (2 defense, 2 prosecution) and 3 judges who reason from different principles.
+Each run starts from the charge sheet and produces 2 files: a protocol with the 3 separate, reasoned verdicts side by side, and a budget (tokens and cost per agent and in total).
+It is a publicly hosted web app that can run a full live trial.
+
+## Fixed — never change without the course saying so
+- The case, the charge sheet (`case/charge-sheet.md`), the panel of 7, and the protocol format.
+- The 3 verdicts are NEVER combined, averaged, voted on or summarised into one answer.
+- Judges do not see each other's verdicts.
+
+## Stack and commands
+- Python 3.12, FastAPI, httpx; models reached through OpenRouter (OpenAI-compatible API)
+- Install: `pip install -r requirements.txt`
+- Run: `uvicorn app.main:app --reload`
+- Test: `pytest`
+- Lint: `ruff check .`
+
+## Structure
+- `case/` — charge sheet and profiles, copied verbatim from the course asset pack
+- `prompts/` — the 7 versioned agent prompts, one file per role (version in the header)
+- `config/panel.yaml` — which model plays each role
+- `app/` — application code
+- `tests/` — tests written from docs/definition.md; no test calls a real model (use a fake client)
+- `runs/` — output of runs (protocol + budget), git-ignored except examples in `docs/examples/`
+- `docs/` — definition, design, decisions, security, tasks, work log
+
+## Rules for agents
+- Work only within the scope the task names.
+- Never put the OpenRouter key in code, prompts, logs or output files. It comes from the `OPENROUTER_API_KEY` env var.
+- Never edit files in `case/`.
+- A change to a prompt bumps its version and adds a line to its changelog.
+- Tests must not need network access or a key.
+- Before finishing: run `pytest` and `ruff check .` and report the results.
+- Record design decisions in docs/decisions.md with the reason.
+
+## Current state
+Skeleton only. Next: task 01 (single-model trial from the command line).

@@ -1,0 +1,13 @@
+# Which model plays each role. Turn 1: one model for all. Later turns: distinct models.
+default_model: openai/gpt-4o-mini
+roles:
+  prosecution-1: default
+  prosecution-2: default
+  defense-1: default
+  defense-2: default
+  judge-1: default
+  judge-2: default
+  judge-3: default
+limits:
+  max_tokens_per_agent: 1500
+  max_cost_usd_per_run: 0.50
