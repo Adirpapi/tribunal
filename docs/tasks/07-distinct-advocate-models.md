@@ -8,7 +8,8 @@ Agent/tool: Claude · Autonomy: level 2 (config change only)
 4. **Limits:** prompts stay v0.3; no code change.
 5. **Final check:** pytest/ruff clean; run 6 compared with run 5: do the advocates now state must-admit points and stress their own key evidence, and are all outputs complete?
 
-## Result
-- What came back:
-- Merge-readiness:
-- Spec changes this caused:
+## Result (2027-01-01)
+- What came back: config change only; 21 tests pass.
+- Real run 6 (docs/examples/2027-01-01-run6-seven-distinct-models): all 7 roles on 7 distinct models; every advocate states its must-admit points; all closings within 120 words; all gates met. $0.21 per run.
+- Merge-readiness: ready.
+- Spec changes this caused: none. The course's progression "from 1 model toward several distinct models" is complete (runs 1–2 one model → run 3 distinct judges → run 6 seven models).
