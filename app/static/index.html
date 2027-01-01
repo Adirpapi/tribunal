@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Tribunal — case TRB-JS-001</title>
+<style>
+  :root {
+    --paper: #f6f1e7; --ink: #1d1b18; --muted: #6b645a; --line: #d8cfbf;
+    --pros: #8a2b2b; --def: #22507a; --judge: #4a4a2a; --card: #fffdf8;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--paper); color: var(--ink);
+         font: 16px/1.55 Georgia, "Times New Roman", serif; }
+  header { border-bottom: 3px double var(--ink); padding: 28px 24px 18px; text-align: center; }
+  header .case { font: 600 12px/1 ui-monospace, Menlo, monospace; letter-spacing: .18em; color: var(--muted); }
+  header h1 { margin: 10px 0 6px; font-size: 38px; letter-spacing: .04em; }
+  header p { margin: 0 auto; max-width: 720px; color: var(--muted); }
+  main { max-width: 1120px; margin: 0 auto; padding: 24px; }
+  h2 { font-size: 15px; text-transform: uppercase; letter-spacing: .14em; border-bottom: 1px solid var(--line);
+       padding-bottom: 6px; margin: 34px 0 14px; }
+  .bench { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .judges { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-top: 14px; }
+  @media (max-width: 800px) { .bench, .judges { grid-template-columns: 1fr; } }
+  .card { background: var(--card); border: 1px solid var(--line); border-top: 4px solid var(--muted);
+          padding: 12px 14px; min-height: 92px; }
+  .card.prosecution { border-top-color: var(--pros); }
+  .card.defense { border-top-color: var(--def); }
+  .card.judge { border-top-color: var(--judge); }
+  .card .side { font: 600 11px/1 ui-monospace, Menlo, monospace; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+  .card .name { font-size: 18px; margin: 4px 0 2px; }
+  .card .model { font: 12px/1.3 ui-monospace, Menlo, monospace; color: var(--muted); }
+  .card .status { font: 12px/1.3 ui-monospace, Menlo, monospace; margin-top: 8px; }
+  .card .status.running::before { content: "● "; color: #b8860b; animation: blink 1s infinite; }
+  .card .status.ok::before { content: "✓ "; color: #2e7d32; }
+  .card .status.bad::before { content: "✗ "; color: var(--pros); }
+  @keyframes blink { 50% { opacity: .2; } }
+  .card details { margin-top: 8px; }
+  .card summary { cursor: pointer; font-size: 14px; color: var(--muted); }
+  .out { white-space: pre-wrap; font-size: 14.5px; margin-top: 8px; max-height: 480px; overflow: auto; }
+  form.start { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; background: var(--card);
+               border: 1px solid var(--line); padding: 14px; }
+  input[type=password] { font: inherit; padding: 8px 10px; border: 1px solid var(--line); min-width: 220px; background: #fff; }
+  button { font: 600 15px/1 Georgia, serif; padding: 10px 18px; background: var(--ink); color: var(--paper);
+           border: 0; cursor: pointer; }
+  button:disabled { opacity: .45; cursor: default; }
+  .note { color: var(--muted); font-size: 14px; }
+  .msg { font-size: 14px; }
+  table.verdicts { width: 100%; border-collapse: collapse; background: var(--card); }
+  table.verdicts th, table.verdicts td { border: 1px solid var(--line); padding: 10px; vertical-align: top; text-align: left; }
+  table.verdicts td.v { font: 700 16px/1.2 ui-monospace, Menlo, monospace; }
+  .files a { margin-right: 14px; }
+  ul.runs { padding-left: 18px; }
+  pre.protocol { white-space: pre-wrap; background: var(--card); border: 1px solid var(--line); padding: 14px;
+                 font-size: 13.5px; max-height: 560px; overflow: auto; }
+  footer { text-align: center; color: var(--muted); font-size: 13px; padding: 30px 0 40px; }
+</style>
+</head>
+<body>
+<header>
+  <div class="case">CASE TRB-JS-001 · BASED ON THE HBO SERIES</div>
+  <h1>The Tribunal</h1>
+  <p>Was Jon Snow justified in killing Daenerys Targaryen? Four advocates argue, then three judges rule alone,
+     each from a different principle. The three verdicts are reported side by side and never combined.</p>
+</header>
+<main>
+  <h2>The panel</h2>
+  <div class="bench" id="advocates"></div>
+  <div class="judges" id="judges"></div>
+
+  <h2>Run a live trial</h2>
+  <form class="start" id="start">
+    <input type="password" id="passcode" placeholder="Passcode" autocomplete="off" required>
+    <button type="submit" id="go">Start a live trial</button>
+    <span class="note" id="limits"></span>
+  </form>
+  <p class="msg" id="msg" role="status"></p>
+
+  <section id="result" hidden>
+    <h2>The three verdicts, side by side</h2>
+    <p class="note">Each judge decided alone and did not see the others. The verdicts are not combined.</p>
+    <table class="verdicts" id="verdicts"></table>
+    <p class="files" id="files"></p>
+  </section>
+
+  <h2>Trials on this server</h2>
+  <ul class="runs" id="runs"><li class="note">None yet.</li></ul>
+
+  <section id="reference" hidden>
+    <h2>Reference run</h2>
+    <p class="note" id="refname"></p>
+    <pre class="protocol" id="refprotocol"></pre>
+  </section>
+</main>
+<footer>Source, specification and every saved run: <a href="https://github.com/Adirpapi/tribunal">github.com/Adirpapi/tribunal</a></footer>
+
+<script>
+// Agent output is untrusted: it is only ever inserted as plain text (textContent), never parsed as HTML.
+const $ = (id) => document.getElementById(id);
+const cards = {};
+
+function el(tag, cls, text) {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (text !== undefined) e.textContent = text;
+  return e;
+}
+
+function sideOf(role) {
+  return role.startsWith("prosecution") ? "prosecution" : role.startsWith("defense") ? "defense" : "judge";
+}
+
+function buildCard(agent) {
+  const side = sideOf(agent.role);
+  const card = el("div", "card " + side);
+  card.append(el("div", "side", side === "judge" ? "Judge" : side));
+  card.append(el("div", "name", agent.title.replace(/, advocate for the (prosecution|defense)/, "")));
+  card.append(el("div", "model", agent.model + " · prompt v" + agent.prompt));
+  const status = el("div", "status", "waiting");
+  const details = el("details");
+  details.append(el("summary", null, "Read the full text"));
+  const out = el("div", "out");
+  details.append(out);
+  details.hidden = true;
+  card.append(status, details);
+  cards[agent.role] = { card, status, details, out, title: agent.title };
+  return card;
+}
+
+function setStatus(role, cls, text) {
+  const c = cards[role];
+  if (!c) return;
+  c.status.className = "status " + cls;
+  c.status.textContent = text;
+}
+
+function showVerdicts(verdicts) {
+  const t = $("verdicts");
+  t.replaceChildren();
+  const head = el("tr"), row = el("tr");
+  for (const [judge, verdict] of Object.entries(verdicts)) {
+    head.append(el("th", null, judge));
+    row.append(el("td", "v", verdict));
+  }
+  t.append(head, row);
+  $("result").hidden = false;
+}
+
+function showFiles(id) {
+  const f = $("files");
+  f.replaceChildren();
+  for (const [name, path] of [["protocol.md", "protocol.md"], ["budget.json", "budget.json"]]) {
+    const a = el("a", null, "Download " + name);
+    a.href = "/api/trials/" + encodeURIComponent(id) + "/" + path;
+    f.append(a);
+  }
+}
+
+function watch(id) {
+  $("go").disabled = true;
+  for (const role in cards) { setStatus(role, "", "waiting"); cards[role].details.hidden = true; }
+  $("result").hidden = true;
+  const source = new EventSource("/api/trials/" + encodeURIComponent(id) + "/events");
+  source.onmessage = (e) => {
+    const ev = JSON.parse(e.data);
+    if (ev.kind === "started") setStatus(ev.role, "running", ev.role.startsWith("judge") ? "deliberating…" : "arguing…");
+    if (ev.kind === "finished") {
+      setStatus(ev.role, "ok", "done · $" + ev.cost_usd.toFixed(4));
+      const c = cards[ev.role];
+      c.out.textContent = ev.text;
+      c.details.hidden = false;
+    }
+    if (ev.kind === "failed") setStatus(ev.role, "bad", ev.reason);
+    if (ev.kind === "skipped") setStatus(ev.role, "bad", "skipped: cost limit");
+    if (ev.kind === "error") $("msg").textContent = ev.message;
+    if (ev.kind === "done") {
+      source.close();
+      $("msg").textContent = "Trial finished" + (ev.aborted ? " — " + ev.aborted : "") +
+        ". Total cost $" + (ev.cost_usd ?? 0).toFixed(4) + ".";
+      showVerdicts(ev.verdicts || {});
+      showFiles(id);
+      $("go").disabled = false;
+      loadRuns();
+    }
+  };
+  source.onerror = () => { if (source.readyState === EventSource.CLOSED) $("go").disabled = false; };
+}
+
+async function loadRuns() {
+  const runs = await (await fetch("/api/trials")).json();
+  const ul = $("runs");
+  ul.replaceChildren();
+  if (!runs.length) { ul.append(el("li", "note", "None yet.")); return; }
+  for (const r of runs) {
+    const li = el("li");
+    const a = el("a", null, r.id);
+    a.href = "#";
+    a.onclick = (e) => { e.preventDefault(); watch(r.id); };
+    li.append(a, document.createTextNode(r.done
+      ? " — " + Object.entries(r.verdicts).map(([j, v]) => j.split(" — ")[0] + ": " + v).join(" · ") + " — $" + (r.cost_usd ?? 0).toFixed(4)
+      : " — running"));
+    ul.append(li);
+  }
+}
+
+$("start").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  $("msg").textContent = "Starting…";
+  const res = await fetch("/api/trials", {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ passcode: $("passcode").value }),
+  });
+  const body = await res.json().catch(() => ({}));
+  if (res.status === 201) { $("msg").textContent = "Trial running. Each agent's text appears when it finishes."; watch(body.id); loadRuns(); }
+  else $("msg").textContent = body.detail || ("Could not start (" + res.status + ").");
+});
+
+(async () => {
+  const panel = await (await fetch("/api/panel")).json();
+  // Prosecution in the left column, defense in the right.
+  const order = ["prosecution-1", "defense-1", "prosecution-2", "defense-2", "judge-1", "judge-2", "judge-3"];
+  const byRole = Object.fromEntries(panel.agents.map((a) => [a.role, a]));
+  for (const role of order) {
+    const a = byRole[role];
+    if (a) (sideOf(role) === "judge" ? $("judges") : $("advocates")).append(buildCard(a));
+  }
+  $("limits").textContent = "One trial at a time · cost cap $" + panel.max_cost_usd_per_run.toFixed(2) + " per trial";
+  await loadRuns();
+  const ref = await fetch("/api/reference");
+  if (ref.ok) {
+    const r = await ref.json();
+    $("refname").textContent = "Saved in the repository as docs/examples/" + r.name;
+    $("refprotocol").textContent = r.protocol;
+    $("reference").hidden = false;
+  }
+})();
+</script>
+</body>
+</html>
