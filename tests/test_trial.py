@@ -142,3 +142,25 @@ def test_prompts_carry_profile_evidence_rules_and_format(prompts):
         assert expected in p.body
     assert "Judge profile based on Kant" in prompts["judge-1"].body
     assert "The reluctant protector" in prompts["defense-1"].body
+
+
+def test_r4c_protocol_counts_profile_questions_answered(run):
+    _, result = run(_ScriptedClient("**Verdict:** JUSTIFIED\n**Reasons:** Q1 a. Q2 b. Q2 again. Q3 c."))
+    assert "profile questions answered: 3/5" in render_protocol(result)
+
+
+def test_r4c_each_judge_profile_has_five_questions(prompts):
+    from app.trial import PROFILE_QUESTIONS
+    for role in ("judge-1", "judge-2", "judge-3"):
+        body = prompts[role].body
+        section = body.split("**Questions this judge must ask**")[1].split("**What matters most**")[0]
+        assert section.count("\n- ") == PROFILE_QUESTIONS
+
+
+def test_r4c_prompts_v03_ask_for_questions_and_must_admit(prompts):
+    for role, p in prompts.items():
+        assert p.version == "0.3"
+        if role.startswith("judge"):
+            assert "marked **Q1**" in p.body
+        else:
+            assert 'profile\'s "Must admit" list' in p.body

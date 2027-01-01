@@ -5,7 +5,15 @@ import json
 import re
 from pathlib import Path
 
-from app.trial import ADVOCATE_PARTS, ALLOWED_VERDICTS, CASE_ID, JUDGE_PARTS, AgentResult, TrialResult
+from app.trial import (
+    ADVOCATE_PARTS,
+    ALLOWED_VERDICTS,
+    CASE_ID,
+    JUDGE_PARTS,
+    PROFILE_QUESTIONS,
+    AgentResult,
+    TrialResult,
+)
 
 
 def _label_value(text: str, label: str) -> str | None:
@@ -31,6 +39,13 @@ def principle_line(judge: AgentResult) -> str:
         return "—"
     value = _label_value(judge.completion.text, "Main principle")
     return value[:120] if value else "(missing)"
+
+
+def questions_answered(judge: AgentResult) -> int:
+    """How many distinct profile questions (Q1, Q2, ...) the judge marked in its answer (R4c)."""
+    if not judge.completion:
+        return 0
+    return len(set(re.findall(r"\bQ([1-9])\b", judge.completion.text)))
 
 
 def missing_parts(agent: AgentResult, is_judge: bool) -> list[str]:
@@ -83,6 +98,8 @@ def render_protocol(result: TrialResult) -> str:
         missing = missing_parts(a, a in result.judges)
         status = "did not run" if not a.completion else ("all parts present" if not missing else
                                                           "missing: " + ", ".join(missing))
+        if a in result.judges and a.completion:
+            status += f"; profile questions answered: {questions_answered(a)}/{PROFILE_QUESTIONS}"
         lines.append(f"- {a.title}: {status}")
     return "\n".join(lines).rstrip() + "\n"
 

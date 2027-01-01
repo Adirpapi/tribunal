@@ -22,6 +22,7 @@ CASE_ID = "TRB-JS-001"
 ALLOWED_VERDICTS = ("JUSTIFIED", "NOT JUSTIFIED")
 ADVOCATE_PARTS = ("Position", "Argument", "Strongest point against you", "Doubt", "Closing")
 JUDGE_PARTS = ("Verdict", "Main principle", "Reasons", "Strongest objection", "Doubt")
+PROFILE_QUESTIONS = 5  # each judge profile in case/profiles.md lists 5 questions
 
 
 @dataclass
