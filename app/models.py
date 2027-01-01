@@ -22,7 +22,7 @@ class Completion:
 
 class ModelClient(Protocol):
     def complete(
-        self, model: str, system: str, user: str, max_tokens: int, reasoning_max_tokens: int | None = None
+        self, model: str, system: str, user: str, max_tokens: int, reasoning_effort: str | None = None
     ) -> Completion: ...
 
 
@@ -36,7 +36,7 @@ class OpenRouterClient:
         self._http = httpx.Client(timeout=timeout)
 
     def complete(
-        self, model: str, system: str, user: str, max_tokens: int, reasoning_max_tokens: int | None = None
+        self, model: str, system: str, user: str, max_tokens: int, reasoning_effort: str | None = None
     ) -> Completion:
         body = {
             "model": model,
@@ -47,9 +47,9 @@ class OpenRouterClient:
             ],
             "usage": {"include": True},
         }
-        if reasoning_max_tokens:
-            # Keeps hidden reasoning under a cap so the model has room left for its answer.
-            body["reasoning"] = {"max_tokens": reasoning_max_tokens, "exclude": True}
+        if reasoning_effort:
+            # Limits hidden reasoning so the model has room left for its answer (runs 3 and 4).
+            body["reasoning"] = {"effort": reasoning_effort, "exclude": True}
         resp = self._http.post(
             OPENROUTER_URL,
             headers={"Authorization": f"Bearer {self._key}", "X-Title": "The Tribunal"},
@@ -76,11 +76,9 @@ class FakeClient:
     calls: list[dict] = field(default_factory=list)
 
     def complete(
-        self, model: str, system: str, user: str, max_tokens: int, reasoning_max_tokens: int | None = None
+        self, model: str, system: str, user: str, max_tokens: int, reasoning_effort: str | None = None
     ) -> Completion:
-        self.calls.append(
-            {"model": model, "system": system, "user": user, "reasoning_max_tokens": reasoning_max_tokens}
-        )
+        self.calls.append({"model": model, "system": system, "user": user, "reasoning_effort": reasoning_effort})
         role = system.split("You are ", 1)[-1].split(" in the Tribunal", 1)[0]
         if role.startswith("Judge"):
             text = (

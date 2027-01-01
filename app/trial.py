@@ -38,7 +38,7 @@ class Panel:
     models: dict[str, str]
     max_tokens_per_agent: int
     max_cost_usd_per_run: float
-    reasoning_max_tokens: int | None = None
+    reasoning_effort: str | None = None
 
 
 @dataclass
@@ -86,12 +86,12 @@ def load_panel(path: Path = ROOT / "config" / "panel.yaml") -> Panel:
     roles = cfg.get("roles", {})
     models = {r: (default if roles.get(r, "default") == "default" else roles[r]) for r in ROLES}
     limits = cfg.get("limits", {})
-    reasoning = limits.get("reasoning_max_tokens")
+    reasoning = limits.get("reasoning_effort")
     return Panel(
         models,
         int(limits.get("max_tokens_per_agent", 1500)),
         float(limits.get("max_cost_usd_per_run", 0.5)),
-        int(reasoning) if reasoning else None,
+        str(reasoning) if reasoning else None,
     )
 
 
@@ -163,7 +163,7 @@ def run_trial(
         emit("started", {"role": role, "model": panel.models[role]})
         try:
             c = client.complete(
-                panel.models[role], p.body, user, panel.max_tokens_per_agent, panel.reasoning_max_tokens
+                panel.models[role], p.body, user, panel.max_tokens_per_agent, panel.reasoning_effort
             )
         except Exception as exc:  # one failed call must not end the trial (R8a)
             reason = f"model call failed: {_describe(exc)}"

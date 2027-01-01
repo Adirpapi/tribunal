@@ -101,8 +101,8 @@ class _ScriptedClient(FakeClient):
         super().__init__()
         self.judge_text = judge_text
 
-    def complete(self, model, system, user, max_tokens, reasoning_max_tokens=None):
-        c = super().complete(model, system, user, max_tokens, reasoning_max_tokens)
+    def complete(self, model, system, user, max_tokens, reasoning_effort=None):
+        c = super().complete(model, system, user, max_tokens, reasoning_effort)
         if "Judge" in system.split(" in the Tribunal")[0]:
             c.text = self.judge_text
         return c
@@ -167,13 +167,13 @@ def test_r4c_prompts_v03_ask_for_questions_and_must_admit(prompts):
 
 
 class _FailingClient(FakeClient):
-    def complete(self, model, system, user, max_tokens, reasoning_max_tokens=None):
+    def complete(self, model, system, user, max_tokens, reasoning_effort=None):
         if "Judge B" in system.split(" in the Tribunal")[0]:
             import httpx
             url = "https://openrouter.ai/api/v1/chat/completions"
             req = httpx.Request("POST", url, headers={"Authorization": "Bearer sk-secret"})
             raise httpx.HTTPStatusError("boom", request=req, response=httpx.Response(404, request=req))
-        return super().complete(model, system, user, max_tokens, reasoning_max_tokens)
+        return super().complete(model, system, user, max_tokens, reasoning_effort)
 
 
 def test_r8a_failed_model_call_is_reported_and_run_continues(run):
@@ -189,8 +189,8 @@ def test_r8a_failed_model_call_is_reported_and_run_continues(run):
 
 
 class _EmptyJudgeBClient(FakeClient):
-    def complete(self, model, system, user, max_tokens, reasoning_max_tokens=None):
-        c = super().complete(model, system, user, max_tokens, reasoning_max_tokens)
+    def complete(self, model, system, user, max_tokens, reasoning_effort=None):
+        c = super().complete(model, system, user, max_tokens, reasoning_effort)
         if "Judge B" in system.split(" in the Tribunal")[0]:
             c.text, c.finish_reason, c.output_tokens = "", "length", 4000
         return c
@@ -209,10 +209,29 @@ def test_r8a_empty_answer_is_a_failure_but_its_cost_counts(run):
     assert result.aborted is None
 
 
-def test_reasoning_cap_from_config_reaches_every_call(prompts, tmp_path):
+def test_reasoning_effort_from_config_reaches_every_call(prompts, tmp_path):
     from app.trial import run_trial
     cfg = tmp_path / "panel.yaml"
-    cfg.write_text("default_model: a/one\nlimits:\n  reasoning_max_tokens: 1234\n", encoding="utf-8")
+    cfg.write_text("default_model: a/one\nlimits:\n  reasoning_effort: low\n", encoding="utf-8")
     client = FakeClient()
     run_trial(client, CHARGE, prompts, load_panel(cfg))
-    assert {c["reasoning_max_tokens"] for c in client.calls} == {1234}
+    assert {c["reasoning_effort"] for c in client.calls} == {"low"}
+
+
+def test_r4c_counts_only_q1_to_q5(run):
+    _, result = run(_ScriptedClient("**Verdict:** JUSTIFIED\n**Reasons:** Q1 Q2 Q3 Q4 Q5 Q6 Q12"))
+    assert "profile questions answered: 5/5" in render_protocol(result)
+
+
+class _TruncatedJudgeCClient(FakeClient):
+    def complete(self, model, system, user, max_tokens, reasoning_effort=None):
+        c = super().complete(model, system, user, max_tokens, reasoning_effort)
+        if "Judge C" in system.split(" in the Tribunal")[0]:
+            c.finish_reason = "length"
+        return c
+
+
+def test_r8b_truncated_answer_is_flagged(run):
+    _, result = run(_TruncatedJudgeCClient())
+    lines = [line for line in render_protocol(result).splitlines() if "TRUNCATED" in line]
+    assert len(lines) == 1 and lines[0].startswith("- Judge C")

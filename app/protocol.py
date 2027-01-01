@@ -45,7 +45,8 @@ def questions_answered(judge: AgentResult) -> int:
     """How many distinct profile questions (Q1, Q2, ...) the judge marked in its answer (R4c)."""
     if not judge.completion:
         return 0
-    return len(set(re.findall(r"\bQ([1-9])\b", judge.completion.text)))
+    found = {int(n) for n in re.findall(r"\bQ([0-9]+)\b", judge.completion.text)}
+    return len(found & set(range(1, PROFILE_QUESTIONS + 1)))
 
 
 def missing_parts(agent: AgentResult, is_judge: bool) -> list[str]:
@@ -102,6 +103,8 @@ def render_protocol(result: TrialResult) -> str:
             status = a.skipped_reason or "did not run"
         else:
             status = "all parts present" if not missing else "missing: " + ", ".join(missing)
+        if a.completion and not a.failed and a.completion.finish_reason == "length":
+            status += "; TRUNCATED at the token limit"
         if a in result.judges and a.completion and not a.failed:
             status += f"; profile questions answered: {questions_answered(a)}/{PROFILE_QUESTIONS}"
         lines.append(f"- {a.title}: {status}")
