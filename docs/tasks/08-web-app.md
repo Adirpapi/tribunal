@@ -14,7 +14,8 @@ Agent/tool: Claude · Autonomy: level 3
    - No new dependencies beyond uvicorn (already listed).
 5. **Final check:** tests with a fake client for: passcode missing/wrong (403), one-at-a-time (409), daily limit (429), events replay in order and end with "done", both files downloadable, no key in any response. Then run the server locally with the fake client and look at the page. A real live trial is checked after deploy.
 
-## Result
-- What came back:
-- Merge-readiness:
-- Spec changes this caused:
+## Result (2027-01-01)
+- What came back: `app/main.py`, `app/web.py`, `app/static/index.html`, `render.yaml`, 9 web tests (30 tests in all), ruff clean. Gate check: removed the passcode check → 2 tests failed, then reverted.
+- Looked at the page: served locally with a slow fake client and driven in headless Chrome — the 7 cards fill as agents finish, the verdict table appears with download links, the reference run shows below. Fixed one thing seen there: the list of trials joined the 3 verdicts with "/", which read like a combined result; each is now labelled with its judge.
+- Merge-readiness: ready; waiting for deployment on Render and one real live trial on the public address.
+- Spec changes this caused: none.

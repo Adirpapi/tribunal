@@ -21,3 +21,6 @@
 - Task 06: truncation flag, Q1–Q5-only counter, reasoning effort "low". Run 5: every gate met; A NOT JUSTIFIED, B and C JUSTIFIED; $0.19 per run.
 - What I checked myself: read every protocol; the tests could not see the empty answer's cause, the truncation, the 6/5 count or the factual error.
 - Next: advocates on distinct models; then the public web app.
+- Task 07: each advocate on its own model; run 6 — all advocates state their must-admit points, closings within 120 words, all gates met.
+- Task 08: web app with live trial, passcode, one-at-a-time and daily limits, Render blueprint; checked the page in a headless browser with a fake client.
+- Next: deploy on Render, run one live trial on the public address, save it.

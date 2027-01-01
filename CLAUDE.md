@@ -17,7 +17,7 @@ It is a publicly hosted web app that can run a full live trial.
 - Python 3.12, FastAPI, httpx; models reached through OpenRouter (OpenAI-compatible API)
 - Install: `pip install -r requirements.txt`
 - Run a trial (CLI): `python -m app.cli`
-- Run the web app (later task): `uvicorn app.main:app --reload`
+- Run the web app: `TRIAL_PASSCODE=... uvicorn app.main:app --reload`
 - Test: `pytest`
 - Lint: `ruff check .`
 
@@ -47,4 +47,5 @@ It is a publicly hosted web app that can run a full live trial.
 - Runs 1–5 saved in docs/examples/, each with a review; spec turns 1–5 in docs/definition.md.
 - Tasks 03–06 done: prompts v0.3; judges on 3 distinct models (config/panel.yaml); failed, empty and truncated answers reported (R8a, R8b); reasoning effort "low". 21 tests pass.
 - Reference run: docs/examples/2027-01-01-run5-reasoning-effort-low (all gates met, $0.19).
-- Next: advocates on distinct models; then the public web app (live trial).
+- Task 07 done: all 7 roles on distinct models (run 6). Task 08 done in code: web app (`uvicorn app.main:app`), 30 tests; `render.yaml` for deployment.
+- Waiting for: deployment on Render (OPENROUTER_API_KEY and TRIAL_PASSCODE set there by the owner), then one live trial on the public address.
