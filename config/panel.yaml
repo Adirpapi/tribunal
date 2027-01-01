@@ -1,13 +1,16 @@
-# Which model plays each role. Turn 1: one model for all. Later turns: distinct models.
+# Which model plays each role (spec turn 3, task 04).
+# Advocates stay on one small model; the 3 judges run on 3 distinct models from 3 providers,
+# so a change in the judges' reasoning can be traced to the models alone (prompts unchanged at v0.3).
+# Ids and prices from OpenRouter's model list, 2027-01-01.
 default_model: openai/gpt-4o-mini
 roles:
   prosecution-1: default
   prosecution-2: default
   defense-1: default
   defense-2: default
-  judge-1: default
-  judge-2: default
-  judge-3: default
+  judge-1: anthropic/claude-sonnet-5.6   # Judge A (Kant)   $2 / $10 per M tokens
+  judge-2: google/gemini-4-neon         # Judge B (Mill)   $3 / $15 per M tokens
+  judge-3: openai/gpt-6.3-astra         # Judge C (Arendt) $8 / $40 per M tokens
 limits:
-  max_tokens_per_agent: 1500
+  max_tokens_per_agent: 4000   # raised from 1500: judges now answer 5 questions, and some models spend tokens on reasoning
   max_cost_usd_per_run: 0.50
