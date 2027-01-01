@@ -8,7 +8,8 @@ Agent/tool: Claude · Autonomy: level 3
 4. **Limits:** prompts stay at v0.3 so only the models change; no new dependencies; tests offline.
 5. **Final check:** a test with a client that fails for one role; ruff and pytest clean. Then one real run, read and compared with run 2: questions answered (gate), own principle, factual errors, and whether the 3 judges now differ.
 
-## Result
-- What came back:
-- Merge-readiness:
-- Spec changes this caused:
+## Result (2027-01-01)
+- What came back: failed-call handling (R8a) with a test (planted bug: catching only ZeroDivisionError → test failed); panel with 3 distinct judge models. 17 tests pass, ruff clean.
+- Real run 3 (docs/examples/2027-01-01-run3-distinct-judge-models): Judges A and C answer 5/5 questions and reach different verdicts; Judge B (Gemini) returned an empty answer after spending all 4,000 tokens on reasoning.
+- Merge-readiness: ready, with the empty-answer gap handled in task 05.
+- Spec changes this caused: R8a extended to empty answers; reasoning budget capped (task 05).
