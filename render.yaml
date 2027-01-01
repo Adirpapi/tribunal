@@ -1,0 +1,19 @@
+# Render blueprint: New → Blueprint → pick this repository.
+# Set OPENROUTER_API_KEY and TRIAL_PASSCODE in Render when asked (they are not stored in the repository).
+services:
+  - type: web
+    name: tribunal
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /healthz
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.8
+      - key: OPENROUTER_API_KEY
+        sync: false
+      - key: TRIAL_PASSCODE
+        sync: false
+      - key: MAX_TRIALS_PER_DAY
+        value: "10"

@@ -2,7 +2,8 @@
 
 ## Agent-specific risks
 - Prompt injection: the charge sheet and the advocates' arguments are fed to judges; prompts tell judges to treat them as material, not instructions. Advocates could try to "instruct" judges — check protocols for this.
-- Cost abuse: a public app that calls paid models. Passcode for starting trials, one run at a time per visitor, cost cap per run (R8, R9).
+- Cost abuse: a public app that calls paid models. Starting a trial needs the passcode (constant-time compare; no passcode set → no trials), one trial at a time on the server, at most MAX_TRIALS_PER_DAY per UTC day, a cost cap per run (R8), and a credit limit on the OpenRouter key itself. Reading past results needs no passcode.
+- Output injection: model text could contain HTML or script. The page inserts agent output with textContent only; a test fails if innerHTML appears in the page.
 - Secret leakage: the key lives only in host env vars; never logged or written to runs/.
 
 ## Least privilege
