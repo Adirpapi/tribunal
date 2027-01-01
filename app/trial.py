@@ -47,6 +47,7 @@ class AgentResult:
     prompt_version: str
     completion: Completion | None
     skipped_reason: str | None = None
+    failed: bool = False
 
 
 @dataclass
@@ -125,6 +126,12 @@ class _Budget:
             self.spent += cost
 
 
+def _describe(exc: Exception) -> str:
+    """Error type and HTTP status only: never the request, headers or key."""
+    status = getattr(getattr(exc, "response", None), "status_code", None)
+    return f"{type(exc).__name__}" + (f" (HTTP {status})" if status else "")
+
+
 def run_trial(
     client: ModelClient,
     charge_sheet: str,
@@ -147,7 +154,12 @@ def run_trial(
             emit("skipped", {"role": role})
             return AgentResult(role, p.title, p.version, None, "cost limit reached")
         emit("started", {"role": role, "model": panel.models[role]})
-        c = client.complete(panel.models[role], p.body, user, panel.max_tokens_per_agent)
+        try:
+            c = client.complete(panel.models[role], p.body, user, panel.max_tokens_per_agent)
+        except Exception as exc:  # one failed call must not end the trial (R8a)
+            reason = f"model call failed: {_describe(exc)}"
+            emit("failed", {"role": role, "reason": reason})
+            return AgentResult(role, p.title, p.version, None, reason, failed=True)
         budget.add(c.cost_usd)
         emit("finished", {"role": role, "text": c.text, "cost_usd": c.cost_usd})
         return AgentResult(role, p.title, p.version, c)
@@ -161,7 +173,7 @@ def run_trial(
     with ThreadPoolExecutor(max_workers=3) as pool:
         result.judges = list(pool.map(lambda r: call(r, j_input), JUDGES))
 
-    if any(a.skipped_reason for a in result.all_agents):
+    if any(a.skipped_reason and not a.failed for a in result.all_agents):
         result.aborted = f"Run stopped at the cost limit of ${panel.max_cost_usd_per_run:.2f}"
     emit("done", {"run_id": result.run_id, "aborted": result.aborted})
     return result

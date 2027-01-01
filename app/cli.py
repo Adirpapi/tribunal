@@ -20,6 +20,8 @@ def main(argv: list[str] | None = None) -> int:
             print(f"→ {data['role']} ({data['model']})", flush=True)
         elif kind == "finished":
             print(f"✓ {data['role']}  ${data['cost_usd']:.4f}", flush=True)
+        elif kind == "failed":
+            print(f"✗ {data['role']} {data['reason']}", flush=True)
         elif kind == "skipped":
             print(f"✗ {data['role']} skipped: cost limit", flush=True)
 

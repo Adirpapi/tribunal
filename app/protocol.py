@@ -96,7 +96,7 @@ def render_protocol(result: TrialResult) -> str:
     lines += ["## Format check", "", "Required parts from the asset pack that an agent's output is missing.", ""]
     for a in result.all_agents:
         missing = missing_parts(a, a in result.judges)
-        status = "did not run" if not a.completion else ("all parts present" if not missing else
+        status = (a.skipped_reason or "did not run") if not a.completion else ("all parts present" if not missing else
                                                           "missing: " + ", ".join(missing))
         if a in result.judges and a.completion:
             status += f"; profile questions answered: {questions_answered(a)}/{PROFILE_QUESTIONS}"
@@ -115,6 +115,7 @@ def render_budget(result: TrialResult) -> dict:
             "output_tokens": c.output_tokens if c else 0,
             "cost_usd": round(c.cost_usd, 6) if c else 0.0,
             "ran": c is not None,
+            "error": a.skipped_reason if a.failed else None,
         })
     return {
         "case": CASE_ID,

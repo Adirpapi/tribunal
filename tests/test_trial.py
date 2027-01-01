@@ -164,3 +164,25 @@ def test_r4c_prompts_v03_ask_for_questions_and_must_admit(prompts):
             assert "marked **Q1**" in p.body
         else:
             assert 'profile\'s "Must admit" list' in p.body
+
+
+class _FailingClient(FakeClient):
+    def complete(self, model, system, user, max_tokens):
+        if "Judge B" in system.split(" in the Tribunal")[0]:
+            import httpx
+            url = "https://openrouter.ai/api/v1/chat/completions"
+            req = httpx.Request("POST", url, headers={"Authorization": "Bearer sk-secret"})
+            raise httpx.HTTPStatusError("boom", request=req, response=httpx.Response(404, request=req))
+        return super().complete(model, system, user, max_tokens)
+
+
+def test_r8a_failed_model_call_is_reported_and_run_continues(run):
+    _, result = run(_FailingClient())
+    assert result.aborted is None
+    assert [j.completion is not None for j in result.judges] == [True, False, True]
+    text = render_protocol(result)
+    assert "model call failed: HTTPStatusError (HTTP 404)" in text
+    budget = render_budget(result)
+    failed = [a for a in budget["agents"] if a["role"] == "judge-2"][0]
+    assert failed["ran"] is False and "HTTP 404" in failed["error"]
+    assert "sk-secret" not in text and "sk-secret" not in json.dumps(budget)
