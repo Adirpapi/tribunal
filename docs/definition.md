@@ -32,6 +32,7 @@ The panel (profiles in `case/profiles.md`):
 - R6: Every role's model comes from `config/panel.yaml`; changing a model needs no code change.
 - R7: The web app lets a visitor start a full live trial, watch each agent's output as it arrives, and download both files.
 - R8a: If one agent's model call fails or returns no text, the run continues; the protocol and budget show that agent as failed with the error type or finish reason. Tokens already spent still count in the budget.
+- R8b: An answer that stopped at the token limit is flagged as truncated in the protocol's format check.
 - R8: A run stops cleanly when it would pass the cost limit, and says so in the protocol and budget.
 - R9: The OpenRouter key stays on the server; the public app limits who can start runs (passcode and/or rate limit).
 
@@ -51,3 +52,4 @@ The panel (profiles in `case/profiles.md`):
 | 2026-12-31 | 2 | First real run (docs/examples/2026-12-31-run1-single-model): format perfect, but all 3 judges give the same reasons; Judge B argues from Judge A's principle and never weighs outcomes; no advocate states what it must admit | Added R4c (judges answer their profile's questions and use their own principle; advocates state a must-admit point). Different models per role moves up |
 | 2027-01-01 | 3 | Run 2 with prompts v0.3: own principles now used, but 0/5 profile questions answered and a factual error — the small model ignores long instructions | R6 extended: the 3 judges run on 3 distinct, stronger models from different providers; advocates stay on one model so the comparison has a single cause. Added R8a: a failed model call is reported in the protocol, not a crash |
 | 2027-01-01 | 4 | Run 3: judges on distinct models answer their profile questions and disagree (A NOT JUSTIFIED, C JUSTIFIED); Judge B (Gemini) spent its whole budget on hidden reasoning and answered nothing | R8a covers empty answers; reasoning budget capped per request (task 05) |
+| 2027-01-01 | 5 | Run 4: all 3 judges answer from their own profiles (A NOT JUSTIFIED, B and C JUSTIFIED); Judge B cut off at the token limit without any warning; question counter counted a \"Q6\" | Added R8b (flag truncated answers); R4c count limited to Q1–Q5; reasoning limited by effort level (task 06) |
