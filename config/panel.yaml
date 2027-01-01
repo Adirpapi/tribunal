@@ -13,5 +13,5 @@ roles:
   judge-3: openai/gpt-6.3-astra         # Judge C (Arendt) $8 / $40 per M tokens
 limits:
   max_tokens_per_agent: 6000   # judges answer 5 questions; raised from 4000 after run 3
-  reasoning_max_tokens: 2000   # cap on hidden reasoning so the answer has room (run 3: Gemini used all 4000 on reasoning)
+  reasoning_effort: low        # limits hidden reasoning; a 2000-token cap did not hold for Gemini in run 4
   max_cost_usd_per_run: 0.50
