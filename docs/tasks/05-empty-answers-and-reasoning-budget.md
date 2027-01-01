@@ -8,7 +8,8 @@ Agent/tool: Claude · Autonomy: level 3
 4. **Limits:** prompts and judge models unchanged, so run 4 can be compared with run 3; tests offline.
 5. **Final check:** a test with an empty judge answer; pytest and ruff clean; then run 4 and read whether Judge B now answers and follows its profile.
 
-## Result
-- What came back:
-- Merge-readiness:
-- Spec changes this caused:
+## Result (2027-01-01)
+- What came back: reasoning cap sent with each request; empty answers reported as failed with finish reason and still counted in the budget. 19 tests pass, ruff clean; planted bug (empty check disabled) caught.
+- Real run 4 (docs/examples/2027-01-01-run4-reasoning-cap): all 3 judges answered (A NOT JUSTIFIED, B and C JUSTIFIED), but Judge B was truncated and the question counter showed 6/5.
+- Merge-readiness: ready; two gaps moved to task 06.
+- Spec changes this caused: R8b (truncated answers are flagged).
