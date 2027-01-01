@@ -44,5 +44,7 @@ It is a publicly hosted web app that can run a full live trial.
 - Asset pack in case/; spec turn 1 done; task 02 done: prompts v0.2 built from the pack, verdict check (R4a) and format check (R4b). 13 tests pass.
 - Panel: prosecution-1 Daenerys, prosecution-2 Grey Worm, defense-1 Jon Snow, defense-2 Tyrion, judge-1 A (Kant), judge-2 B (Mill), judge-3 C (Arendt).
 - OPENROUTER_API_KEY is a GitHub Actions secret; trials run with Actions → "run trial" (protocol + budget in the run summary).
-- First real run saved in docs/examples/ with a review; spec turn 2 added R4c (judges must reason from their own profile).
-- Next: task 03 (prompts v0.3 for R4c), then several distinct models, then the web app.
+- Runs 1–5 saved in docs/examples/, each with a review; spec turns 1–5 in docs/definition.md.
+- Tasks 03–06 done: prompts v0.3; judges on 3 distinct models (config/panel.yaml); failed, empty and truncated answers reported (R8a, R8b); reasoning effort "low". 21 tests pass.
+- Reference run: docs/examples/2027-01-01-run5-reasoning-effort-low (all gates met, $0.19).
+- Next: advocates on distinct models; then the public web app (live trial).
