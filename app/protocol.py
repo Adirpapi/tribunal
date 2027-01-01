@@ -25,7 +25,7 @@ def _label_value(text: str, label: str) -> str | None:
 
 def verdict_line(judge: AgentResult) -> str:
     """The verdict exactly as allowed (R4a). Anything else is reported as invalid, never guessed."""
-    if not judge.completion:
+    if judge.failed or not judge.completion:
         return f"— ({judge.skipped_reason})"
     raw = _label_value(judge.completion.text, "Verdict")
     if raw is None:
@@ -35,7 +35,7 @@ def verdict_line(judge: AgentResult) -> str:
 
 
 def principle_line(judge: AgentResult) -> str:
-    if not judge.completion:
+    if judge.failed or not judge.completion:
         return "—"
     value = _label_value(judge.completion.text, "Main principle")
     return value[:120] if value else "(missing)"
@@ -50,7 +50,7 @@ def questions_answered(judge: AgentResult) -> int:
 
 def missing_parts(agent: AgentResult, is_judge: bool) -> list[str]:
     """Required output parts (R4b) that the agent's text does not contain."""
-    if not agent.completion:
+    if agent.failed or not agent.completion:
         return []
     parts = JUDGE_PARTS if is_judge else ADVOCATE_PARTS
     return [p for p in parts if _label_value(agent.completion.text, p) is None]
@@ -61,6 +61,8 @@ def _cell(s: str) -> str:
 
 
 def _body(agent: AgentResult) -> str:
+    if agent.failed:
+        return f"_Failed: {agent.skipped_reason}._"
     return agent.completion.text if agent.completion else f"_Did not run: {agent.skipped_reason}._"
 
 
@@ -96,9 +98,11 @@ def render_protocol(result: TrialResult) -> str:
     lines += ["## Format check", "", "Required parts from the asset pack that an agent's output is missing.", ""]
     for a in result.all_agents:
         missing = missing_parts(a, a in result.judges)
-        status = (a.skipped_reason or "did not run") if not a.completion else ("all parts present" if not missing else
-                                                          "missing: " + ", ".join(missing))
-        if a in result.judges and a.completion:
+        if a.failed or not a.completion:
+            status = a.skipped_reason or "did not run"
+        else:
+            status = "all parts present" if not missing else "missing: " + ", ".join(missing)
+        if a in result.judges and a.completion and not a.failed:
             status += f"; profile questions answered: {questions_answered(a)}/{PROFILE_QUESTIONS}"
         lines.append(f"- {a.title}: {status}")
     return "\n".join(lines).rstrip() + "\n"
@@ -114,7 +118,7 @@ def render_budget(result: TrialResult) -> dict:
             "input_tokens": c.input_tokens if c else 0,
             "output_tokens": c.output_tokens if c else 0,
             "cost_usd": round(c.cost_usd, 6) if c else 0.0,
-            "ran": c is not None,
+            "ran": c is not None and not a.failed,
             "error": a.skipped_reason if a.failed else None,
         })
     return {

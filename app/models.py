@@ -17,10 +17,13 @@ class Completion:
     input_tokens: int
     output_tokens: int
     cost_usd: float
+    finish_reason: str = ""
 
 
 class ModelClient(Protocol):
-    def complete(self, model: str, system: str, user: str, max_tokens: int) -> Completion: ...
+    def complete(
+        self, model: str, system: str, user: str, max_tokens: int, reasoning_max_tokens: int | None = None
+    ) -> Completion: ...
 
 
 class OpenRouterClient:
@@ -32,19 +35,25 @@ class OpenRouterClient:
             raise RuntimeError("OPENROUTER_API_KEY is not set")
         self._http = httpx.Client(timeout=timeout)
 
-    def complete(self, model: str, system: str, user: str, max_tokens: int) -> Completion:
+    def complete(
+        self, model: str, system: str, user: str, max_tokens: int, reasoning_max_tokens: int | None = None
+    ) -> Completion:
+        body = {
+            "model": model,
+            "max_tokens": max_tokens,
+            "messages": [
+                {"role": "system", "content": system},
+                {"role": "user", "content": user},
+            ],
+            "usage": {"include": True},
+        }
+        if reasoning_max_tokens:
+            # Keeps hidden reasoning under a cap so the model has room left for its answer.
+            body["reasoning"] = {"max_tokens": reasoning_max_tokens, "exclude": True}
         resp = self._http.post(
             OPENROUTER_URL,
             headers={"Authorization": f"Bearer {self._key}", "X-Title": "The Tribunal"},
-            json={
-                "model": model,
-                "max_tokens": max_tokens,
-                "messages": [
-                    {"role": "system", "content": system},
-                    {"role": "user", "content": user},
-                ],
-                "usage": {"include": True},
-            },
+            json=body,
         )
         resp.raise_for_status()
         data = resp.json()
@@ -55,6 +64,7 @@ class OpenRouterClient:
             input_tokens=int(usage.get("prompt_tokens", 0)),
             output_tokens=int(usage.get("completion_tokens", 0)),
             cost_usd=float(usage.get("cost", 0.0)),
+            finish_reason=str(data["choices"][0].get("finish_reason") or ""),
         )
 
 
@@ -65,8 +75,12 @@ class FakeClient:
     cost_per_call: float = 0.01
     calls: list[dict] = field(default_factory=list)
 
-    def complete(self, model: str, system: str, user: str, max_tokens: int) -> Completion:
-        self.calls.append({"model": model, "system": system, "user": user})
+    def complete(
+        self, model: str, system: str, user: str, max_tokens: int, reasoning_max_tokens: int | None = None
+    ) -> Completion:
+        self.calls.append(
+            {"model": model, "system": system, "user": user, "reasoning_max_tokens": reasoning_max_tokens}
+        )
         role = system.split("You are ", 1)[-1].split(" in the Tribunal", 1)[0]
         if role.startswith("Judge"):
             text = (
@@ -78,4 +92,4 @@ class FakeClient:
                 f"**Position:** fake position of {role}\n**Argument:** fake\n"
                 "**Strongest point against you:** fake\n**Doubt:** fake\n**Closing:** fake"
             )
-        return Completion(text=text, model=model, input_tokens=100, output_tokens=50, cost_usd=self.cost_per_call)
+        return Completion(text, model, 100, 50, self.cost_per_call, "stop")

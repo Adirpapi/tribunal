@@ -101,8 +101,8 @@ class _ScriptedClient(FakeClient):
         super().__init__()
         self.judge_text = judge_text
 
-    def complete(self, model, system, user, max_tokens):
-        c = super().complete(model, system, user, max_tokens)
+    def complete(self, model, system, user, max_tokens, reasoning_max_tokens=None):
+        c = super().complete(model, system, user, max_tokens, reasoning_max_tokens)
         if "Judge" in system.split(" in the Tribunal")[0]:
             c.text = self.judge_text
         return c
@@ -167,13 +167,13 @@ def test_r4c_prompts_v03_ask_for_questions_and_must_admit(prompts):
 
 
 class _FailingClient(FakeClient):
-    def complete(self, model, system, user, max_tokens):
+    def complete(self, model, system, user, max_tokens, reasoning_max_tokens=None):
         if "Judge B" in system.split(" in the Tribunal")[0]:
             import httpx
             url = "https://openrouter.ai/api/v1/chat/completions"
             req = httpx.Request("POST", url, headers={"Authorization": "Bearer sk-secret"})
             raise httpx.HTTPStatusError("boom", request=req, response=httpx.Response(404, request=req))
-        return super().complete(model, system, user, max_tokens)
+        return super().complete(model, system, user, max_tokens, reasoning_max_tokens)
 
 
 def test_r8a_failed_model_call_is_reported_and_run_continues(run):
@@ -186,3 +186,33 @@ def test_r8a_failed_model_call_is_reported_and_run_continues(run):
     failed = [a for a in budget["agents"] if a["role"] == "judge-2"][0]
     assert failed["ran"] is False and "HTTP 404" in failed["error"]
     assert "sk-secret" not in text and "sk-secret" not in json.dumps(budget)
+
+
+class _EmptyJudgeBClient(FakeClient):
+    def complete(self, model, system, user, max_tokens, reasoning_max_tokens=None):
+        c = super().complete(model, system, user, max_tokens, reasoning_max_tokens)
+        if "Judge B" in system.split(" in the Tribunal")[0]:
+            c.text, c.finish_reason, c.output_tokens = "", "length", 4000
+        return c
+
+
+def test_r8a_empty_answer_is_a_failure_but_its_cost_counts(run):
+    client, result = run(_EmptyJudgeBClient(cost_per_call=0.01))
+    judge_b = result.judges[1]
+    assert judge_b.failed and "empty answer (finish reason: length)" in judge_b.skipped_reason
+    text = render_protocol(result)
+    assert "empty answer (finish reason: length)" in text
+    budget = render_budget(result)
+    b = [a for a in budget["agents"] if a["role"] == "judge-2"][0]
+    assert b["ran"] is False and b["output_tokens"] == 4000 and b["cost_usd"] == 0.01
+    assert abs(budget["total"]["cost_usd"] - 0.07) < 1e-9
+    assert result.aborted is None
+
+
+def test_reasoning_cap_from_config_reaches_every_call(prompts, tmp_path):
+    from app.trial import run_trial
+    cfg = tmp_path / "panel.yaml"
+    cfg.write_text("default_model: a/one\nlimits:\n  reasoning_max_tokens: 1234\n", encoding="utf-8")
+    client = FakeClient()
+    run_trial(client, CHARGE, prompts, load_panel(cfg))
+    assert {c["reasoning_max_tokens"] for c in client.calls} == {1234}

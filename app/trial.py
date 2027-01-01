@@ -38,6 +38,7 @@ class Panel:
     models: dict[str, str]
     max_tokens_per_agent: int
     max_cost_usd_per_run: float
+    reasoning_max_tokens: int | None = None
 
 
 @dataclass
@@ -85,7 +86,13 @@ def load_panel(path: Path = ROOT / "config" / "panel.yaml") -> Panel:
     roles = cfg.get("roles", {})
     models = {r: (default if roles.get(r, "default") == "default" else roles[r]) for r in ROLES}
     limits = cfg.get("limits", {})
-    return Panel(models, int(limits.get("max_tokens_per_agent", 1500)), float(limits.get("max_cost_usd_per_run", 0.5)))
+    reasoning = limits.get("reasoning_max_tokens")
+    return Panel(
+        models,
+        int(limits.get("max_tokens_per_agent", 1500)),
+        float(limits.get("max_cost_usd_per_run", 0.5)),
+        int(reasoning) if reasoning else None,
+    )
 
 
 def load_charge_sheet(path: Path = ROOT / "case" / "charge-sheet.md") -> str:
@@ -155,12 +162,18 @@ def run_trial(
             return AgentResult(role, p.title, p.version, None, "cost limit reached")
         emit("started", {"role": role, "model": panel.models[role]})
         try:
-            c = client.complete(panel.models[role], p.body, user, panel.max_tokens_per_agent)
+            c = client.complete(
+                panel.models[role], p.body, user, panel.max_tokens_per_agent, panel.reasoning_max_tokens
+            )
         except Exception as exc:  # one failed call must not end the trial (R8a)
             reason = f"model call failed: {_describe(exc)}"
             emit("failed", {"role": role, "reason": reason})
             return AgentResult(role, p.title, p.version, None, reason, failed=True)
         budget.add(c.cost_usd)
+        if not c.text.strip():  # tokens were spent but nothing came back (R8a)
+            reason = f"empty answer (finish reason: {c.finish_reason or 'unknown'})"
+            emit("failed", {"role": role, "reason": reason})
+            return AgentResult(role, p.title, p.version, c, reason, failed=True)
         emit("finished", {"role": role, "text": c.text, "cost_usd": c.cost_usd})
         return AgentResult(role, p.title, p.version, c)
 
